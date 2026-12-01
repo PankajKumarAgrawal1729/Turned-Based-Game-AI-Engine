@@ -1,45 +1,132 @@
-# Turn-Based Game AI Engine — V1
+# Turn-Based Game AI Engine
 
-This project is a learning prototype for exploring how to build an engine that can
-support turn-based games and AI players. V1 intentionally keeps the implementation
-small and loosely structured so its limitations are visible before introducing
-Low-Level Design (LLD).
+This repository is a hands-on learning journey in Low-Level Design (LLD). The
+long-term idea is to explore how a game engine might support different turn-based
+games and AI players. Instead of starting with a large design, the project grows
+version by version: first making a simple prototype, then learning from its
+limitations and improving the structure.
 
-## What V1 currently contains
+Tic-Tac-Toe is the example game. The current code is an early learning prototype,
+not a complete or playable game engine.
 
-- A minimal `Board`, `Player`, `Move`, and `GameResult` model.
-- A `TikTokToeBoard` with a fixed 3×3 grid.
-- A partial `isComplete` implementation for Tic-Tac-Toe.
+## The journey so far
 
-The application entry point and move handling are unfinished. There is no playable
-game loop or AI implementation yet. The code is being kept as-is for this learning
-stage; comments in `src/App.java` call out design and implementation concerns.
+### V1 — Start with the problem
 
-## Difficulties visible in this version
+V1 put the game concepts and most of the logic together in one source file. It
+introduced simple types for a board, player, move, and game result, plus an
+initial attempt at checking whether a Tic-Tac-Toe game had ended.
 
-- **Game-specific coupling:** `App` checks for a concrete board type and contains its
-  win/draw rules. Supporting another game would require adding more game-specific
-  logic to the same class.
-- **Mixed responsibilities:** setup and completion checking are in `App`, while
-  `move` has no implementation. It is not clear which component should validate
-  moves, update a board, or manage turns.
-- **Weak domain model:** `Move` and `Player` carry no data, and board cells are
-  mutable strings. The model cannot express legal moves or player identity.
-- **Incomplete game lifecycle:** there is no turn progression, game loop, input
-  handling, or AI decision-making.
-- **Difficult extension and testing:** fixed board dimensions and direct access to
-  internal cells make it harder to reuse rules or test components independently.
+Starting simply helped make the first problem concrete: even a small game has
+several responsibilities. The prototype also made the costs of mixing those
+responsibilities visible:
 
-These are examples of the kinds of problems that better separation of game rules,
-board state, players, and turn orchestration can address in a later design.
+- The engine logic knew the specific Tic-Tac-Toe board representation.
+- Setup, move handling, and completion checking were grouped together.
+- The board used a fixed 3×3 array of strings.
+- `Player` and `Move` had no meaningful data or behavior.
+- There was no complete game loop, turn management, input handling, or AI.
+- The completion-checking logic had correctness and empty-cell edge cases.
 
-## Known issues in V1
+**V1 lesson:** getting a first version on the screen is useful, but a design that
+works for one small example may be difficult to extend, test, or reason about.
 
-- `start()` returns a plain `Board`, not a `TikTokToeBoard`.
-- `move()` and `main()` are empty, so the game cannot currently be played.
-- The diagonal checks can dereference empty (`null`) cells.
-- The completion logic is tied to a 3×3 board and a specific concrete type.
-- The column-win branch returns the row-check variable rather than its own
-  completion variable.
-- `Player`, `Move`, and `GameResult` do not yet provide a complete or strongly typed
-  game model.
+### V2 — Give the code some structure
+
+V2 takes an initial step toward organization by moving concepts into separate
+packages and source files:
+
+```text
+src/
+├── api/
+│   └── GameEngine.java
+├── boards/
+│   └── TikTokToeBoard.java
+└── game/
+    ├── Board.java
+    ├── GameResult.java
+    ├── Move.java
+    └── Player.java
+```
+
+The changes in V2 include:
+
+- **Separation into files:** each main type now has its own Java source file,
+  instead of being declared together in the V1 application file.
+- **Grouping by role:** engine operations are in `api`, the concrete Tic-Tac-Toe
+  board is in `boards`, and shared game concepts are in `game`.
+- **A first shared type:** `TikTokToeBoard` extends `Board`, beginning to express
+  the idea that a game-specific board is a kind of board.
+- **More visible boundaries:** package separation makes it easier to see which
+  code belongs to engine operations, general game concepts, and one specific game.
+- **Comments that capture design questions:** the source comments call out
+  remaining coupling, missing behavior, and places where the model needs to grow.
+
+**V2 lesson:** splitting code into packages and files improves organization and
+makes responsibilities easier to discuss. It does not, by itself, create a
+reusable design. The base types still need useful contracts, and the engine still
+contains game-specific rules.
+
+## What we are learning
+
+This project is intended to show the process of evolving a design, not just the
+final class diagram. So far, the journey highlights:
+
+1. **Start from behavior.** A small game provides a concrete way to discover the
+   concepts an engine needs.
+2. **Notice responsibility boundaries.** Board state, game rules, turn
+   orchestration, players, and AI decisions are related but are not necessarily
+   the responsibility of one class.
+3. **Distinguish organization from extensibility.** Separate files and packages
+   help readability, but support for new games requires appropriate abstractions
+   and game-specific implementations.
+4. **Model the domain explicitly.** Moves, players, game outcomes, and board
+   operations need meaningful types and rules if the engine is to validate and
+   apply actions reliably.
+5. **Treat correctness as part of design.** Null handling, legal moves, win/draw
+   detection, and turn order need to be testable—not just present in an algorithm.
+6. **Keep the design testable.** Separating rules and state behind clear APIs can
+   make game behavior easier to test without tying every test to the whole engine.
+7. **Add AI after the game model is clear.** An AI needs a way to inspect a game
+   state and choose a legal move; those contracts are not present yet.
+
+## Current status and known limitations
+
+V2 is a structural step, not a finished implementation:
+
+- `GameEngine.start()` returns a plain `Board` rather than creating a
+  `TikTokToeBoard`.
+- `GameEngine.move()` is empty. Moves are not validated or applied, turns do not
+  advance, and there is no playable game loop.
+- `GameEngine.isComplete()` contains Tic-Tac-Toe rules directly and assumes a
+  fixed 3×3 board. Adding another game would require changing the engine.
+- `GameEngine` calls `TikTokToeBoard.getCell(...)`, but that method does not
+  currently exist. The board's `cells` field is package-private, so it cannot be
+  accessed directly from `api`.
+- As a result, **the current V2 Java sources do not compile** until the board and
+  engine agree on an access method or contract.
+- The diagonal checks can compare empty cells, and the column-win branch returns
+  `rowComplete` instead of `colComplete`.
+- `Move` and `Player` are empty types. `GameResult` has package-visible fields and
+  represents the winner as a string.
+- There is no AI strategy, human input, or automated test suite yet.
+
+These are intentional learning notes, not claims that the current version already
+solves these problems.
+
+## Where the learning can go next
+
+Possible future steps, to be considered as the project evolves:
+
+- Define what operations a board must support, including safe state access and
+  applying a legal move.
+- Separate game rules from engine orchestration so different games can provide
+  their own rules.
+- Represent moves, players, and outcomes with explicit data and stronger types.
+- Add turn management and a complete game lifecycle.
+- Add tests for legal moves, win conditions, draws, and edge cases.
+- Introduce an AI strategy contract that can choose from legal moves.
+- Add a second game to test whether the design is genuinely reusable.
+
+The key question for each version is not only “does it work for Tic-Tac-Toe?” but
+also “what becomes difficult when we add another game, player type, or AI?”
