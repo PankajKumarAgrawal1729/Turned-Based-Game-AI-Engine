@@ -8,20 +8,31 @@ import boards.TikTokToeBoard;
 
 public class GameEngine {
 
-    // V2 moves engine logic into the api package, but game setup, move handling, and
-    // game-specific end-state rules are still combined in this class.
-    public Board start() {
-        // The engine is not yet configurable by game, and this returns the generic
-        // Board rather than constructing a TikTokToeBoard.
-        return new Board();
+    // V3 adds a first path for choosing a game, but the engine still names and
+    // constructs each supported game's concrete board itself.
+    public Board start(String type) {
+        // A string switch is a simple start, but callers must know the engine's
+        // accepted name and invalid or null values are not described clearly.
+        if (type.equals("TikTokToe")) {
+            return new TikTokToeBoard();
+        } else {
+            throw new IllegalArgumentException();
+        }
     }
 
     public void move(Board board, Player player, Move move) {
-        // Move application, validation, and turn progression are not implemented yet.
+        // V3 connects a move to the board, but it does not yet validate the cell,
+        // reject occupied positions, or manage turns.
+        if (board instanceof TikTokToeBoard) {
+            TikTokToeBoard board1 = (TikTokToeBoard) board;
+            board1.setCell(move.getCell(), player.symbol());
+        } else {
+            throw new IllegalArgumentException();
+        }
     }
 
-    // The engine depends directly on one concrete game's board and rules, so adding
-    // another game still requires changing this method.
+    // Completion rules remain coupled to Tic-Tac-Toe, so a new game still requires
+    // changing this engine rather than supplying its own rules.
     public GameResult isComplete(Board board) {
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
@@ -29,6 +40,8 @@ public class GameEngine {
 
             boolean rowComplete = true;
             for (int i = 0; i < 3; i++) {
+                // The scan assumes every compared cell contains a value; an empty
+                // position can cause a null dereference before a result is returned.
                 rowComplete = true;
                 firstCharacter = board1.getCell(i, 0);
 
@@ -55,15 +68,15 @@ public class GameEngine {
                     }
                 }
                 if (colComplete) {
-                    // This returns the row flag instead of colComplete. Since rowComplete
-                    // may have been reset by the row scan, the result can be incorrect.
+                    // This returns the row flag instead of colComplete, so a winning
+                    // column may be reported as an unfinished game.
                     return new GameResult(rowComplete, firstCharacter);
                 }
             }
 
             boolean diagComplete = true;
             for (int i = 0; i < 3; i++) {
-                // Empty cells are not excluded before comparing diagonal values.
+                // Diagonal cells are also compared without checking that they are filled.
                 firstCharacter = board1.getCell(0, 0);
 
                 if (!board1.getCell(i, i).equals(firstCharacter)) {
