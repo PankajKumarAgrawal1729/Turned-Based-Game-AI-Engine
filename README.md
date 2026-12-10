@@ -1,80 +1,127 @@
 # Turn-Based Game AI Engine
 
-This project is a practical learning journey in Low-Level Design (LLD). The
-long-term goal is to explore how one engine could support different turn-based
-games and AI players. Each version starts from what the previous version taught
-us, rather than pretending the first design is already complete.
+This project is a hands-on learning journey in Low-Level Design (LLD). The
+long-term goal is to explore how a reusable engine could support different
+turn-based games and AI players. The repository grows by version, showing which
+parts improve and which limitations remain visible.
 
-Tic-Tac-Toe is the example game. V3 is still an early prototype: it compiles, but
-the game is not yet robust or fully playable.
+Tic-Tac-Toe is the first example game. V4 is the first version that has a complete
+console interaction loop, although it is still a prototype rather than a reusable
+game engine.
 
 ## The journey so far
 
-### V1 — Start with a working idea
+### V1 — Start with the problem
 
-V1 placed the game concepts and most logic in one source file. It introduced
-simple `Board`, `Player`, `Move`, and `GameResult` types and an initial attempt at
-checking Tic-Tac-Toe completion.
+V1 combined the board, player, move, and game-result concepts with an initial
+Tic-Tac-Toe completion algorithm in one source file.
 
-Keeping the first version small made it easier to get started, while also showing
-how quickly responsibilities became tangled:
+It made the first design lesson visible:
 
-- Setup, move handling, and end-state rules were placed in one class.
-- The engine knew the concrete Tic-Tac-Toe board representation.
-- The board used a fixed 3×3 array of strings.
-- `Player` and `Move` had no useful data.
-- There was no complete game loop, turn management, input handling, or AI.
-- The completion checks had correctness and empty-cell edge cases.
+- Setup, move handling, and completion rules were mixed together.
+- The engine knew the concrete Tic-Tac-Toe board.
+- The board used a fixed 3×3 string array.
+- `Player` and `Move` had no useful state.
+- There was no game loop, user input, turn management, or AI.
+- Win and empty-cell checks were not robust.
 
-**What V1 taught us:** a small prototype is a useful way to discover the problem,
-but putting everything together makes extension and isolated testing harder.
+**V1 lesson:** a prototype makes a problem concrete, but placing every
+responsibility together makes behavior difficult to extend and test.
 
-### V2 — Organize concepts into packages
+### V2 — Organize the code
 
-V2 moved the types into separate source files and grouped them by role:
+V2 separated the classes into files and introduced package boundaries:
 
 ```text
 src/
 ├── api/
-│   └── GameEngine.java
 ├── boards/
-│   └── TikTokToeBoard.java
 └── game/
-    ├── Board.java
-    ├── GameResult.java
-    ├── Move.java
-    └── Player.java
 ```
 
-This made the boundaries between engine operations, shared game concepts, and
-the Tic-Tac-Toe board easier to see. `TikTokToeBoard` also became a subclass of
-the shared `Board` type.
+Engine operations moved to `api`, shared concepts moved to `game`, and
+Tic-Tac-Toe moved to `boards`. `TikTokToeBoard` also began to inherit from
+`Board`.
 
-**What V2 taught us:** separating files and packages improves readability and
-gives concepts a home, but it does not automatically make the engine extensible.
-The base types still need useful contracts, and the engine still contained
-game-specific rules. V2 also exposed a package-access problem: the engine needed
-to read board cells but the board did not yet provide an accessor.
+**V2 lesson:** files and packages improve organization, but organization alone
+does not create extensibility. The engine still needed a useful board contract,
+and concrete game rules were not separated from engine orchestration.
 
-### V3 — Connect the first game operations
+### V3 — Connect the first data and operations
 
-V3 builds on the package structure and adds a few concrete links between the
-engine and Tic-Tac-Toe:
+V3 made the game model more concrete:
 
-- `GameEngine.start(String type)` can select and create a
-  `TikTokToeBoard` for the supported game name.
-- `TikTokToeBoard` now provides `getCell` and `setCell` methods, allowing code
-  outside the `boards` package to read and update cells.
-- A `Cell` type represents a row and column as one coordinate object.
-- `Player` now stores a symbol, which the engine passes to the board when applying
-  a move.
-- `GameEngine.move` now connects a `Move`, a `Player`, and the selected board in
-  an initial move-application flow.
+- `GameEngine.start(String type)` could create a Tic-Tac-Toe board.
+- `TikTokToeBoard` gained `getCell` and `setCell` operations.
+- `Cell` represented a row and column.
+- `Player` stored a symbol.
+- `Move` began carrying a coordinate.
+- `GameResult` gained accessors and readable output.
 
-The current package layout is:
+**V3 lesson:** introducing domain data connects the classes, but it creates new
+questions. Who validates coordinates? Does a move belong to an instance or a
+shared field? Which parts are engine responsibilities and which belong to the
+game?
+
+### V4 — Play a complete turn loop
+
+V4 is the first version that demonstrates the basic game lifecycle in the
+console:
+
+1. The application creates a `GameEngine`.
+2. The engine creates a Tic-Tac-Toe board.
+3. The player enters a row and column.
+4. The human move is applied as `X`.
+5. The board is displayed.
+6. The engine checks whether the game is complete.
+7. If play continues, the computer receives a move suggestion.
+8. The computer move is applied as `O`.
+9. The loop repeats until there is a winner or draw.
+
+V4 also introduced several practical improvements:
+
+- **Playable console flow:** [App.java](/Users/pankaj-13162/TurnedBasedGameAIEngine/TurnedBasedGameAIEngine/src/App.java)
+  now alternates human and computer turns.
+- **Move construction:** [Move.java](/Users/pankaj-13162/TurnedBasedGameAIEngine/TurnedBasedGameAIEngine/src/game/Move.java)
+  accepts a `Cell` in its constructor.
+- **Board access:** [TikTokToeBoard.java](/Users/pankaj-13162/TurnedBasedGameAIEngine/TurnedBasedGameAIEngine/src/boards/TikTokToeBoard.java)
+  supports reading and updating coordinates.
+- **Board display:** `toString()` prints the current grid for the console loop.
+- **A first AI hook:** `suggestMove` searches from the first row and column and
+  chooses the first empty Tic-Tac-Toe cell.
+- **Safer completion checks:** V4 avoids comparing a null first cell in the row,
+  column, and diagonal scans and returns `colComplete` for the column branch.
+- **Game-result output:** `GameResult` exposes `isOver`, `getWinner`, and
+  `toString`, allowing the console loop to stop and print an outcome.
+
+**V4 lesson:** a visible end-to-end flow makes the missing abstractions easier
+to understand. The code can now play, but the game is still controlled through
+concrete types, fixed board dimensions, and local validation choices.
+
+## What we are learning across versions
+
+1. **Start from behavior.** A concrete game reveals the concepts the engine needs.
+2. **Separate responsibilities deliberately.** Board state, rules, turn
+   orchestration, player behavior, and AI decisions should have clear owners.
+3. **Organization is not extensibility.** Packages and files are useful, but
+   interfaces and game-specific implementations determine whether another game can
+   fit the engine.
+4. **Model moves explicitly.** A move needs stable, instance-owned coordinate
+   data and validation.
+5. **Validate at the board boundary.** Bounds and occupied-cell checks should
+   prevent an engine or player from corrupting board state.
+6. **Keep AI replaceable.** The first empty-cell AI is a strategy for learning,
+   not a permanent engine implementation.
+7. **Separate game rules from the engine.** Win, draw, legal moves, and next
+   turns should ideally come from the game rather than `GameEngine`.
+8. **Test the lifecycle.** Turn order, invalid input, wins, draws, full boards,
+   and legal moves need repeatable tests.
+
+## Current structure
 
 ```text
 src/
+├── App.java
 ├── api/
 │   └── GameEngine.java
 ├── boards/
@@ -87,70 +134,44 @@ src/
     └── Player.java
 ```
 
-**What V3 taught us:** adding methods and data makes the model more connected,
-but those connections expose new design questions. Where should validation live?
-Should a move own its coordinate? How should the engine work with multiple board
-types without knowing each concrete class?
-
-## What we are learning across versions
-
-1. **Start from behavior.** A concrete game helps reveal the concepts an engine
-   needs.
-2. **Separate responsibilities deliberately.** Board state, game rules, turn
-   orchestration, player behavior, and AI decisions are related but do not have to
-   belong to one class.
-3. **Organization is not the same as extensibility.** Packages make code easier
-   to navigate; contracts and substitutable game-specific rules are needed to
-   support other games.
-4. **Give domain types real meaning.** Moves, players, cells, and outcomes should
-   represent valid game concepts rather than simply wrap primitive values.
-5. **Make correctness part of the design.** Legal moves, empty cells, bounds,
-   wins, draws, and turn order all need explicit handling and tests.
-6. **Keep the design testable.** Separating state, rules, and orchestration makes
-   it easier to test behavior without relying on a full game session.
-7. **Add AI on top of clear game contracts.** An AI needs to inspect a state and
-   choose a legal move; that strategy boundary has not been introduced yet.
-
 ## Current status and known limitations
 
-- The source currently compiles, but a normal move is not yet safe: `Move.cell`
-  is static and is never initialized, so it is shared by all moves and is `null`
-  by default. `GameEngine.move` can therefore pass `null` to `setCell`, which
-  dereferences the cell.
-- `GameEngine.move` does not validate coordinates, prevent overwriting occupied
-  cells, or manage turns.
-- `GameEngine.start` uses a hard-coded string name and constructs the concrete
-  board itself. Unsupported names throw an `IllegalArgumentException` without a
-  helpful message; a null name causes a `NullPointerException`.
-- `GameEngine` still uses a concrete type check and cast. `Board` has no shared
-  operations, so adding another game would require changing engine code.
-- `isComplete` remains Tic-Tac-Toe-specific and assumes a 3×3 board.
-- The row, column, and diagonal scans can call `equals` on a null cell. The
-  column-win branch returns `rowComplete` instead of `colComplete`.
-- `Cell` does not check coordinate bounds, and the board does not validate cells
-  or symbols before updating its mutable string array.
-- `Player` has a symbol, but no identity, turn ownership, or human/AI behavior.
-- `GameResult` remains mutable, uses package-visible fields, and represents the
-  winner as a string.
-- There is no game loop, user input, AI strategy, or automated test suite.
+- V4 plays a basic Tic-Tac-Toe console loop and compiles successfully.
+- Human input is not validated; wrong types, missing values, or coordinates outside
+  the board can cause input or runtime exceptions.
+- A human move can overwrite an existing cell because move validation is missing.
+- `Move.cell` is still declared `static`, although the constructor assigns it. This
+  allows moves to share and overwrite a single coordinate.
+- `setCell` does not reject out-of-bounds coordinates or occupied cells.
+- `suggestMove` is a first-empty-cell strategy, not a tactical or optimal AI.
+- `GameEngine` still checks for `TikTokToeBoard` directly and contains
+  Tic-Tac-Toe-specific completion logic.
+- Board dimensions and win patterns remain fixed at 3×3.
+- `GameEngine.start` chooses a game through a hard-coded string name.
+- `Board` has no shared contract for moves, board state, or completion rules.
+- `Player` is currently only a mark holder; it has no identity or strategy object.
+- `GameResult` is mutable and uses `"-"` as the draw/no-winner sentinel.
+- The loop recreates human and computer `Player` objects repeatedly.
+- There is no automated test suite and no AI abstraction interface.
 
-These are learning observations about the current implementation, not features
-that V3 has already solved.
+These limitations are part of the learning path. V4 demonstrates how a game can
+become playable before resolving the engine-level design concerns.
 
-## Possible next steps
+## Next design directions
 
-Future versions could explore:
+Future versions could improve the engine by:
 
-- Making each `Move` own an initialized, immutable coordinate.
-- Validating a move and board state before applying it.
-- Defining useful board and game-rule contracts so the engine can avoid concrete
-  board checks.
-- Separating game selection and game-specific win/draw rules from orchestration.
-- Modeling game outcomes and player types more explicitly.
-- Adding turn management, a playable loop, and tests for edge cases.
-- Introducing an AI strategy that can choose among legal moves.
-- Adding a second game to test whether the design can be extended without
-  rewriting the engine.
+- Making `Move.cell` a private instance field with constructor validation.
+- Defining immutable or strongly typed coordinates and game outcomes.
+- Rejecting occupied cells and coordinates outside board bounds.
+- Moving turn order and move validation into a dedicated game lifecycle.
+- Extracting win and draw rules behind a game/rule interface.
+- Defining board operations in `Board` instead of casting to a concrete board.
+- Replacing string-based game selection with a registry or factory.
+- Introducing a `PlayerStrategy` interface for human and AI players.
+- Replacing the first-empty AI with a minimax or heuristic strategy.
+- Adding a second game to verify whether the architecture is reusable.
+- Adding tests for wins, draws, invalid moves, turn order, and AI moves.
 
-The guiding question for each version is: **what becomes easier, and what new
-trade-offs appear, as the design evolves?**
+The central question for V5 and later is: **can the engine orchestrate a game
+without knowing the details of that specific board and win rules?**

@@ -1,8 +1,9 @@
 package game;
 
 public class Player {
-    // V3 gives a player a symbol so the engine can place that mark on the board.
-    // Player identity, turn ownership, and human-versus-AI behavior remain future work.
+    // V4 uses Player as a thin mark holder: App creates X and O, and the engine
+    // places those symbols. Identity and human/AI strategy remain separate concerns
+    // that are not modeled in the player itself.
     private String playerSymbol;
 
     public Player(String playerSymbol) {
