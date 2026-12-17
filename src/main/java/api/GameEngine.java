@@ -6,12 +6,12 @@ import main.java.game.Move;
 
 public class GameEngine {
 
-    // The engine owns game creation and move dispatch. Separating these operations
-    // from rules and AI clarifies responsibilities, though game selection remains
-    // tied to a concrete type and name.
+    // Game creation and move dispatch are separated from rule evaluation and AI.
+    // This is an SRP-oriented step, though game selection still depends on a concrete
+    // board type and name.
     public Board start(String type) {
-        // A string-based choice is easy to follow for one game, but a factory or
-        // registry would avoid hard-coding every new game into this method.
+        // This is a simple factory-like conditional, not a configurable Factory
+        // Method or registry; adding games still requires editing this method.
         if (type.equals("TikTokToe")) {
             return new TikTokToeBoard();
         } else {

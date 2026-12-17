@@ -12,8 +12,8 @@ import main.java.game.Player;
 
 public class App {
     public static void main(String[] args) {
-        // The application coordinates game setup, rules, and AI without containing
-        // the game-specific win checks or move-selection logic itself.
+        // App is the composition point: it wires game creation, rules, and AI
+        // together without implementing those responsibilities itself.
         GameEngine gameEngine = new GameEngine();
         AIEngine aiEngine = new AIEngine();
         RuleEngine ruleEngine = new RuleEngine();

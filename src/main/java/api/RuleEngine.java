@@ -5,8 +5,9 @@ import main.java.game.Board;
 import main.java.game.GameState;
 
 public class RuleEngine {
-    // Keeping completion checks in a dedicated engine makes game outcomes easier
-    // to test independently. These rules still depend on Tic-Tac-Toe's 3x3 layout.
+    // Keeping completion checks here gives rule evaluation one clear responsibility
+    // and lets tests exercise it separately. The implementation remains specific to
+    // Tic-Tac-Toe's 3x3 layout.
     public GameState getState(Board board) {
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
@@ -16,12 +17,12 @@ public class RuleEngine {
             for (int i = 0; i < 3; i++) {
                 // A missing first cell marks this row as incomplete; only a non-null
                 // starting mark is compared with the remaining cells.
-                firstCharacter = board1.getCell(i, 0);
+                firstCharacter = board1.getSymbol(i, 0);
                 rowComplete = firstCharacter != null;
 
                 if (firstCharacter != null) {
                     for (int j = 1; j < 3; j++) {
-                        if (!firstCharacter.equals(board1.getCell(i, j))) {
+                        if (!firstCharacter.equals(board1.getSymbol(i, j))) {
                             rowComplete = false;
                             break;
                         }
@@ -37,12 +38,12 @@ public class RuleEngine {
 
             boolean colComplete = true;
             for (int i = 0; i < 3; i++) {
-                firstCharacter = board1.getCell(0, i);
+                firstCharacter = board1.getSymbol(0, i);
                 colComplete = firstCharacter != null;
 
                 if (firstCharacter != null) {
                     for (int j = 1; j < 3; j++) {
-                        if (!firstCharacter.equals(board1.getCell(j, i))) {
+                        if (!firstCharacter.equals(board1.getSymbol(j, i))) {
                             colComplete = false;
                             break;
                         }
@@ -57,12 +58,12 @@ public class RuleEngine {
                 return new GameState(colComplete, firstCharacter);
             }
 
-            firstCharacter = board1.getCell(0, 0);
+            firstCharacter = board1.getSymbol(0, 0);
             boolean diagComplete = firstCharacter != null;
             for (int i = 0; i < 3; i++) {
                 // A non-null starting mark is required; comparing it to null safely
                 // makes an incomplete diagonal fail to match.
-                if (firstCharacter != null && !firstCharacter.equals(board1.getCell(i, i))) {
+                if (firstCharacter != null && !firstCharacter.equals(board1.getSymbol(i, i))) {
                     diagComplete = false;
                     break;
                 }
@@ -72,11 +73,11 @@ public class RuleEngine {
                 return new GameState(true, firstCharacter);
             }
 
-            firstCharacter = board1.getCell(0, 2);
+            firstCharacter = board1.getSymbol(0, 2);
             boolean revDiagComplete = firstCharacter != null;
             for (int i = 0; i < 3; i++) {
                 // The fixed reverse-diagonal coordinates are specific to this board size.
-                if (firstCharacter != null && !firstCharacter.equals(board1.getCell(i, 2 - i))) {
+                if (firstCharacter != null && !firstCharacter.equals(board1.getSymbol(i, 2 - i))) {
                     revDiagComplete = false;
                     break;
                 }
@@ -90,7 +91,7 @@ public class RuleEngine {
             for (int i = 0; i < 3; i++) {
                 for (int j = 0; j < 3; j++) {
                     // The draw check shares the same fixed-size assumption as the win checks.
-                    if (board1.getCell(j, i) != null) {
+                    if (board1.getSymbol(j, i) != null) {
                         countOfFilledCells++;
                     }
                 }

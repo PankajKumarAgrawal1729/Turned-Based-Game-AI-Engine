@@ -12,7 +12,7 @@ public class Move {
         this.player = player;
     }
 
-    public Cell getCell() {
+    public Cell getSymbol() {
         return cell;
     }
 

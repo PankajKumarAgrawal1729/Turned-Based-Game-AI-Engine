@@ -1,46 +1,60 @@
 # Turn-Based Game AI Engine
 
 This project is a hands-on learning journey in Low-Level Design (LLD). It explores
-how a turn-based game engine can evolve from a tightly coupled prototype into a
-set of clearer responsibilities that could support different games and AI players.
-Tic-Tac-Toe is the first example game.
+how a turn-based game engine can evolve from a tightly coupled prototype toward
+clearer responsibilities, reusable rules, and configurable AI players. Tic-Tac-Toe
+is the first example game.
 
 ## The journey so far
 
 ### V1 - Put the problem into code
 
-V1 combined the board, player, move, result, setup, and completion logic together.
-It showed that a small game quickly mixes responsibilities and that code can become
-difficult to extend or test.
+V1 combined the board, player, move, result, setup, and completion logic. It showed
+how quickly responsibilities become tangled in even a small game and why that
+makes behavior harder to extend and test.
 
 ### V2 - Introduce package boundaries
 
 V2 separated shared game concepts, the Tic-Tac-Toe board, and engine operations
-into `game`, `boards`, and `api` packages. This improved readability but did not
-automatically create extensibility.
+into `game`, `boards`, and `api` packages. This improved readability, but packages
+alone did not create extensibility.
 
 ### V3 - Connect the game model
 
-V3 introduced `Cell`, board access operations, player symbols, and move data.
-It showed that domain types need meaningful state and validation.
+V3 introduced `Cell`, board access operations, player symbols, and move data. It
+showed that domain objects need meaningful state and that move validation has to
+be considered.
 
 ### V4 - Create a playable console loop
 
-V4 added a complete human-versus-computer console loop, board rendering, and a
-first AI that chooses the first empty cell.
+V4 added a human-versus-computer console loop, board rendering, and an initial AI
+that chose an available move.
 
 ### V5 - Separate engine, rules, and AI
 
-V5 separates major responsibilities:
+V5 gave game creation and move dispatch, outcome evaluation, and move suggestion
+separate homes in `GameEngine`, `RuleEngine`, and `AIEngine`. It also introduced a
+shared `Board` interface and `GameState`.
 
-```text
-App
-├── GameEngine  -> creates a game and applies moves
-├── RuleEngine  -> calculates game state
-└── AIEngine    -> suggests the next move
-```
+### V6 - Simulate AI choices and test outcomes
 
-The current package layout is:
+The AI now looks for a winning move, then a defensive block, before falling back to
+an available cell. To evaluate candidates without changing the live game, the AI
+uses `Board.copy()` and tests each hypothetical move on a copied board.
+
+This is **Prototype-style copying**: an existing board creates another board with
+equivalent state. It is currently a direct `copy()` operation, not a prototype
+registry or a general object-creation framework.
+
+JUnit tests use explicit move sequences to verify human row, column, main-diagonal,
+and reverse-diagonal wins, plus a computer win. They avoid depending on console
+input, making the tested scenarios repeatable.
+
+**Learning so far:** separate responsibilities and testable board copies make it
+easier to reason about rule evaluation and AI experiments. The game is still
+Tic-Tac-Toe-specific, so these steps are not yet a general multi-game engine.
+
+## Current structure
 
 ```text
 src/main/java/
@@ -62,60 +76,80 @@ src/test/java/
 └── GamePlayTest.java
 ```
 
-V5 improvements include rule separation, AI separation, an abstract `Board.move`
-contract, a move containing both `Cell` and `Player`, and a `GameState` used by the
-console loop.
+## Patterns and design techniques used
 
-### V6 - Verify game outcomes with tests
+These are descriptions of what the current code demonstrates. Some are partial
+learning steps rather than complete pattern implementations.
 
-V6 adds a JUnit 4 test class that drives the game with explicit coordinates rather
-than reading from the console. A shared helper alternates each supplied human move
-with the current first-empty-cell AI, then checks the terminal game state.
+| Pattern or technique | Where it appears | What it means here |
+| --- | --- | --- |
+| **Prototype-style copying** | `Board.copy()`, `TikTokToeBoard.copy()`, used by `AIEngine` | The current board creates an independent copy so the AI can try hypothetical moves. There is no prototype registry or generic clone framework. |
+| **Simple factory-like creation** | `GameEngine.start(String)` | A conditional creates the selected board. This is not a configurable Factory Method; it still names and constructs `TikTokToeBoard` directly. |
+| **Interface-based polymorphism** | `Board` and `TikTokToeBoard` | The shared interface defines `move` and `copy`, but engines still check for the concrete board type. |
+| **Composition root** | `App` | The application wires the engine, rules, and AI together. This is a useful architectural role, not a GoF pattern implementation. |
 
-The tests cover:
+`AIEngine` has basic, winning, and blocking move logic, but the **Strategy pattern
+is not implemented yet**: these policies are methods inside one concrete class,
+not interchangeable implementations behind a strategy interface. `GameState` is
+result data; it is not the GoF State pattern.
 
-- Human wins by row, column, main diagonal, and reverse diagonal.
-- A computer win produced by the current AI strategy.
+## SOLID principles so far
 
-**V6 lesson:** tests make the rules and turn interaction repeatable, and they catch
-regressions without requiring manual console play. These tests verify selected
-outcomes; they do not yet cover draws, invalid moves, input errors, or broader
-turn-order rules.
+| Principle | Current application | Current gap |
+| --- | --- | --- |
+| **S - Single Responsibility** | Partially applied: game operations, rule checking, and AI move selection are separate classes. | `AIEngine` still combines multiple AI policies and board-specific handling; `App` still owns console interaction. |
+| **O - Open/Closed** | `Board` starts to abstract board operations. | Adding another game requires edits to engines because they branch on concrete board types and fixed rules. |
+| **L - Liskov Substitution** | A common `Board` interface exists. | There is only one implementation, and clients still assume `TikTokToeBoard`; substitutability has not been demonstrated. |
+| **I - Interface Segregation** | `Board` is a small interface with `move` and `copy`. | More games and clients are needed to prove that this contract stays cohesive. |
+| **D - Dependency Inversion** | Some operations use the `Board` abstraction. | High-level engines still construct or cast to concrete classes; rule and AI abstractions are not injected. |
+
+The clearest SOLID progress is **partial Single Responsibility separation**. The
+other principles are useful design goals, but the current implementation does not
+fully satisfy them.
 
 ## What we are learning
 
-1. Separate responsibilities before they become hidden dependencies.
-2. Organization is not the same as extensibility.
-3. Moves should contain their coordinate and acting player.
-4. Rules and AI decisions should be separate from move execution.
-5. Board operations and coordinates need validation.
-6. Game selection should use factories or registries rather than string branches.
-7. Test wins, draws, invalid moves, turn order, and AI choices independently.
-8. A deterministic test helper can verify a whole game scenario, while unit-level
-   tests are still needed to isolate individual rules and behaviors.
+1. A working prototype helps reveal responsibilities before designing abstractions.
+2. Package organization improves navigation but does not guarantee extensibility.
+3. Moves should carry their coordinate and acting player.
+4. Rules and AI decisions should be separated from move execution.
+5. Board copies support safe what-if evaluation when mutable state is copied
+   independently.
+6. Patterns should solve a real design problem; using a `copy()` method alone does
+   not make an entire system a reusable Prototype framework.
+7. Tests should cover wins, draws, invalid moves, turn order, and AI decisions.
 
 ## Current limitations
 
-- `GameEngine.start` uses a hard-coded `"TikTokToe"` name.
-- `RuleEngine` and `AIEngine` depend on the concrete Tic-Tac-Toe board.
-- Board and win rules remain fixed at 3×3.
-- `TikTokToeBoard` does not reject occupied or out-of-bounds moves.
-- `Move` does not validate whether it is legal for the current board or turn.
-- Human input does not handle invalid or non-numeric values.
-- `GameState` is mutable and uses `"-"` as a draw sentinel.
-- Turn order is implicit in `App` and the test helper rather than enforced by a
-  game-session object.
-- The current tests cover four human win patterns and one AI win, but not draws,
-  invalid moves, full-board edge cases, or input failures.
+- `GameEngine.start` uses a hard-coded game name and constructs a concrete board.
+- `GameEngine`, `RuleEngine`, and `AIEngine` still depend on `TikTokToeBoard`.
+- Board state, win conditions, and AI scanning assume a 3×3 grid.
+- Occupied-cell moves are rejected, but coordinate bounds and symbols are not
+  comprehensively validated.
+- `Move`, `Cell`, and `GameState` are mutable and have limited validation.
+- `GameState` uses `"-"` as a draw/no-winner sentinel.
+- AI policies cannot be swapped independently through a Strategy interface.
+- Turn order remains coordinated by `App`, not a game-session abstraction.
+- Current tests cover selected win scenarios but not draws, invalid moves,
+  out-of-range coordinates, or broader turn-order rules.
 
 ## Maven and JUnit
 
-The project is configured with Maven and JUnit 4.13.2:
+The project uses Maven and JUnit 4.13.2:
 
 ```bash
 mvn compile
 mvn test
 ```
 
-Production sources are under `src/main/java/`, and tests are under
-`src/test/java/`. Generated Maven output and Java class files are ignored.
+Production sources are in `src/main/java/`; tests are in `src/test/java/`.
+Generated Maven output and `.class` files are ignored.
+
+## Possible next steps
+
+- Inject a game factory and rule implementation instead of using concrete checks.
+- Define a Strategy interface for interchangeable AI policies.
+- Strengthen the board contract and validate moves and coordinates.
+- Model outcomes with typed values rather than strings and sentinels.
+- Add draw, invalid-move, bounds, and turn-order tests.
+- Add another game to verify whether the abstractions actually support extension.
