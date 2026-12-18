@@ -48,8 +48,8 @@ public class TikTokToeBoard implements Board {
 
     @Override
     public TikTokToeBoard copy() {
-        // This concrete copy supports Prototype-style what-if analysis in AIEngine:
-        // copy each row so candidate moves cannot change the original board.
+        // Prototype-style copying gives AI simulations an independent state. Copy
+        // each row so changing a candidate board cannot mutate the live game.
         TikTokToeBoard tikTokToeBoard = new TikTokToeBoard();
         for (int i = 0; i < 3; i++) {
             System.arraycopy(cells[i], 0, tikTokToeBoard.cells[i], 0, 3);

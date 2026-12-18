@@ -1,5 +1,8 @@
 package main.java.api;
 
+import java.util.function.BiFunction;
+import java.util.function.Function;
+
 import main.java.boards.TikTokToeBoard;
 import main.java.game.Board;
 import main.java.game.GameState;
@@ -12,79 +15,26 @@ public class RuleEngine {
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
             String firstCharacter = "-";
-
-            boolean rowComplete = true;
-            for (int i = 0; i < 3; i++) {
-                // A missing first cell marks this row as incomplete; only a non-null
-                // starting mark is compared with the remaining cells.
-                firstCharacter = board1.getSymbol(i, 0);
-                rowComplete = firstCharacter != null;
-
-                if (firstCharacter != null) {
-                    for (int j = 1; j < 3; j++) {
-                        if (!firstCharacter.equals(board1.getSymbol(i, j))) {
-                            rowComplete = false;
-                            break;
-                        }
-                    }
-                }
-                if (rowComplete) {
-                    break;
-                }
-            }
-            if (rowComplete) {
-                return new GameState(rowComplete, firstCharacter);
+            // Reuse the same line-checking functions for rows and columns. The
+            // coordinate mapping changes, while the streak rule stays in one place.
+            GameState rowWin = outerTraversal((i, j) -> board1.getSymbol(i, j));
+            if (rowWin.isOver()) {
+                return rowWin;
             }
 
-            boolean colComplete = true;
-            for (int i = 0; i < 3; i++) {
-                firstCharacter = board1.getSymbol(0, i);
-                colComplete = firstCharacter != null;
-
-                if (firstCharacter != null) {
-                    for (int j = 1; j < 3; j++) {
-                        if (!firstCharacter.equals(board1.getSymbol(j, i))) {
-                            colComplete = false;
-                            break;
-                        }
-                    }
-                }
-                if (colComplete) {
-                    break;
-                }
-            }
-            if (colComplete) {
-                // Use the column's own result so a previous row scan cannot affect it.
-                return new GameState(colComplete, firstCharacter);
+            GameState colWin = outerTraversal((i, j) -> board1.getSymbol(j, i));
+            if (colWin.isOver()) {
+                return colWin;
             }
 
-            firstCharacter = board1.getSymbol(0, 0);
-            boolean diagComplete = firstCharacter != null;
-            for (int i = 0; i < 3; i++) {
-                // A non-null starting mark is required; comparing it to null safely
-                // makes an incomplete diagonal fail to match.
-                if (firstCharacter != null && !firstCharacter.equals(board1.getSymbol(i, i))) {
-                    diagComplete = false;
-                    break;
-                }
+            GameState diagWin = traverse(i -> board1.getSymbol(i, i));
+            if (diagWin.isOver()) {
+                return diagWin;
             }
 
-            if (diagComplete) {
-                return new GameState(true, firstCharacter);
-            }
-
-            firstCharacter = board1.getSymbol(0, 2);
-            boolean revDiagComplete = firstCharacter != null;
-            for (int i = 0; i < 3; i++) {
-                // The fixed reverse-diagonal coordinates are specific to this board size.
-                if (firstCharacter != null && !firstCharacter.equals(board1.getSymbol(i, 2 - i))) {
-                    revDiagComplete = false;
-                    break;
-                }
-            }
-
-            if (revDiagComplete) {
-                return new GameState(true, firstCharacter);
+            GameState revDiagWin = traverse(i -> board1.getSymbol(i, 2 - i));
+            if (revDiagWin.isOver()) {
+                return revDiagWin;
             }
 
             int countOfFilledCells = 0;
@@ -102,7 +52,41 @@ public class RuleEngine {
             }
 
             return new GameState(false, "-");
+        } else {
+            throw new IllegalArgumentException();
         }
-        return new GameState(false, "-");
+    }
+
+    private GameState outerTraversal(BiFunction<Integer, Integer, String> next) {
+        // Treat each row or column as a line, avoiding separate copies of the
+        // same outer scan for each direction.
+        GameState result = new GameState(false, "-");
+        for (int i = 0; i < 3; i++) {
+            final int ii = i;
+            GameState traversal = traverse(j -> next.apply(ii, j));
+            if (traversal.isOver()) {
+                result = traversal;
+                break;
+            }
+        }
+        return result;
+    }
+
+    private GameState traverse(Function<Integer, String> traversal) {
+        // A function supplies the cell for each position, so rows, columns, and
+        // both diagonals can share one streak-checking implementation.
+        GameState result = new GameState(false, "-");
+        boolean possibleStreak = true;
+        for (int j = 0; j < 3; j++) {
+            if (traversal.apply(j) == null || !traversal.apply(0).equals(traversal.apply(j))) {
+                possibleStreak = false;
+                break;
+            }
+        }
+
+        if (possibleStreak) {
+            result = new GameState(possibleStreak, traversal.apply(0));
+        }
+        return result;
     }
 }

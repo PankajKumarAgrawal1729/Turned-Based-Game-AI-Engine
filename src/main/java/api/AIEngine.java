@@ -10,8 +10,9 @@ import main.java.game.Player;
 public class AIEngine {
 
     public Move suggestMove(Player computer, Board board) {
-        // V6 adds tactical checks after the opening moves. AI decisions remain
-        // separate from move execution, but the concrete board check limits reuse.
+        // The AI tries different policies by game stage: basic opening selection,
+        // then tactical win/block checks. This is still one fixed policy, not an
+        // interchangeable Strategy implementation.
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
             Move suggestion;
@@ -44,10 +45,12 @@ public class AIEngine {
 
     private Move getSmartMove(Player player, TikTokToeBoard board) {
         // Copying lets the AI explore a candidate without mutating the live game.
-        // This is Prototype-style use of copy(), not yet a general prototype registry.
+        // Board.copy() is Prototype-style use, not a configurable prototype registry.
         RuleEngine ruleEngine = new RuleEngine();
 
-        // Prefer an immediate winning move by applying each candidate to a copy.
+        // DRY: the same candidate simulation pattern is used for attack and defense;
+        // the mark differs, while each trial operates on an independent board copy.
+        // First prefer an immediate winning move.
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 3; j++) {
                 if (board.getSymbol(i, j) == null) {

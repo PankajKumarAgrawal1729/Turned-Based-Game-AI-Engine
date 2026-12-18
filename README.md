@@ -38,21 +38,22 @@ shared `Board` interface and `GameState`.
 
 ### V6 - Simulate AI choices and test outcomes
 
-The AI now looks for a winning move, then a defensive block, before falling back to
-an available cell. To evaluate candidates without changing the live game, the AI
-uses `Board.copy()` and tests each hypothetical move on a copied board.
+The AI began looking for a winning move, then a defensive block, before falling
+back to an available cell. `Board.copy()` lets it evaluate hypothetical moves
+without changing the live board. Tests cover human wins by row, column, and both
+diagonals, as well as a computer win.
 
-This is **Prototype-style copying**: an existing board creates another board with
-equivalent state. It is currently a direct `copy()` operation, not a prototype
-registry or a general object-creation framework.
+### V7 - Reduce duplicated rule traversal
 
-JUnit tests use explicit move sequences to verify human row, column, main-diagonal,
-and reverse-diagonal wins, plus a computer win. They avoid depending on console
-input, making the tested scenarios repeatable.
+`RuleEngine` now shares traversal logic across rows, columns, and diagonals by
+passing cell-access functions. `AIEngine` uses board copies for its candidate
+simulations, with a shared approach for evaluating attacking and defensive moves.
+This keeps repeated mechanics in reusable helpers while leaving the game-specific
+coordinate mappings explicit.
 
-**Learning so far:** separate responsibilities and testable board copies make it
-easier to reason about rule evaluation and AI experiments. The game is still
-Tic-Tac-Toe-specific, so these steps are not yet a general multi-game engine.
+The current tests use explicit coordinate sequences rather than console input.
+They verify selected game outcomes but do not yet cover draws, invalid moves,
+out-of-range coordinates, or full turn-order rules.
 
 ## Current structure
 
@@ -76,48 +77,52 @@ src/test/java/
 └── GamePlayTest.java
 ```
 
-## Patterns and design techniques used
+## Patterns and design techniques
 
-These are descriptions of what the current code demonstrates. Some are partial
-learning steps rather than complete pattern implementations.
+Patterns and principles are different: **DRY is a software-design principle, not
+a design pattern**. The table distinguishes formal pattern-inspired techniques
+from everyday practices present in this learning project.
 
 | Pattern or technique | Where it appears | What it means here |
 | --- | --- | --- |
-| **Prototype-style copying** | `Board.copy()`, `TikTokToeBoard.copy()`, used by `AIEngine` | The current board creates an independent copy so the AI can try hypothetical moves. There is no prototype registry or generic clone framework. |
-| **Simple factory-like creation** | `GameEngine.start(String)` | A conditional creates the selected board. This is not a configurable Factory Method; it still names and constructs `TikTokToeBoard` directly. |
-| **Interface-based polymorphism** | `Board` and `TikTokToeBoard` | The shared interface defines `move` and `copy`, but engines still check for the concrete board type. |
-| **Composition root** | `App` | The application wires the engine, rules, and AI together. This is a useful architectural role, not a GoF pattern implementation. |
+| **Prototype-style copying** | `Board.copy()` and `TikTokToeBoard.copy()`, used by `AIEngine` | The current board creates an independent copy for hypothetical move simulation. There is no prototype registry or generic clone framework. |
+| **Simple factory-like creation** | `GameEngine.start(String)` | A conditional constructs the selected board. This is not a configurable Factory Method; it still names and creates `TikTokToeBoard` directly. |
+| **Interface-based polymorphism** | `Board` and `TikTokToeBoard` | A shared interface defines `move` and `copy`, but engines still check for the concrete board type. |
+| **Composition root** | `App` | The application wires game, rule, and AI components. This is an architectural role, not a GoF pattern implementation. |
+| **DRY (Don't Repeat Yourself)** | `RuleEngine.outerTraversal` / `traverse`; AI candidate evaluation | Shared traversal and simulation mechanics are factored into reusable operations instead of duplicating all of their logic. This is a principle, not a pattern, and the board-specific mappings remain explicit. |
 
-`AIEngine` has basic, winning, and blocking move logic, but the **Strategy pattern
-is not implemented yet**: these policies are methods inside one concrete class,
-not interchangeable implementations behind a strategy interface. `GameState` is
+`AIEngine` contains basic, winning, and blocking policies, but the **Strategy
+pattern is not implemented yet**: these policies are methods inside one concrete
+class, not interchangeable implementations behind an interface. `GameState` is
 result data; it is not the GoF State pattern.
 
 ## SOLID principles so far
 
 | Principle | Current application | Current gap |
 | --- | --- | --- |
-| **S - Single Responsibility** | Partially applied: game operations, rule checking, and AI move selection are separate classes. | `AIEngine` still combines multiple AI policies and board-specific handling; `App` still owns console interaction. |
-| **O - Open/Closed** | `Board` starts to abstract board operations. | Adding another game requires edits to engines because they branch on concrete board types and fixed rules. |
-| **L - Liskov Substitution** | A common `Board` interface exists. | There is only one implementation, and clients still assume `TikTokToeBoard`; substitutability has not been demonstrated. |
-| **I - Interface Segregation** | `Board` is a small interface with `move` and `copy`. | More games and clients are needed to prove that this contract stays cohesive. |
-| **D - Dependency Inversion** | Some operations use the `Board` abstraction. | High-level engines still construct or cast to concrete classes; rule and AI abstractions are not injected. |
+| **S - Single Responsibility** | Partially applied: game operations, rule checking, and AI move selection are separate classes. | `AIEngine` still owns multiple policies and board-specific handling; `App` owns console interaction. |
+| **O - Open/Closed** | `Board` abstracts move and copy operations. | Adding another game requires edits to engines because they branch on concrete board types and fixed rules. |
+| **L - Liskov Substitution** | A common `Board` interface exists. | There is only one implementation, and clients still assume `TikTokToeBoard`; substitutability is not demonstrated. |
+| **I - Interface Segregation** | `Board` is currently a small interface with `move` and `copy`. | More games and clients are needed to prove that this contract remains cohesive. |
+| **D - Dependency Inversion** | Some operations accept the `Board` abstraction. | High-level engines still construct or cast to concrete classes; rule and AI abstractions are not injected. |
 
 The clearest SOLID progress is **partial Single Responsibility separation**. The
-other principles are useful design goals, but the current implementation does not
-fully satisfy them.
+other principles are goals to assess as the design evolves, not claims of complete
+compliance.
 
 ## What we are learning
 
 1. A working prototype helps reveal responsibilities before designing abstractions.
 2. Package organization improves navigation but does not guarantee extensibility.
 3. Moves should carry their coordinate and acting player.
-4. Rules and AI decisions should be separated from move execution.
+4. Rules and AI decisions should be separate from move execution.
 5. Board copies support safe what-if evaluation when mutable state is copied
    independently.
-6. Patterns should solve a real design problem; using a `copy()` method alone does
-   not make an entire system a reusable Prototype framework.
-7. Tests should cover wins, draws, invalid moves, turn order, and AI decisions.
+6. DRY is useful when it removes duplicated mechanics without hiding meaningful
+   differences between game rules.
+7. Patterns should solve a real design problem; a `copy()` method alone does not
+   create a reusable Prototype framework.
+8. Tests should cover wins, draws, invalid moves, turn order, and AI decisions.
 
 ## Current limitations
 

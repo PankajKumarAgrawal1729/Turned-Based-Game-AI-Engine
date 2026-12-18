@@ -79,8 +79,8 @@ public class GamePlayTest {
 
         Board board = gameEngine.start("TikTokToe");
 
-        // This scenario verifies that the AI's first-empty-cell policy can produce
-        // a terminal win, not just that first win patterns are detected.
+        // This scenario verifies the AI's tactical behavior in an end-to-end game,
+        // in addition to the tests that focus on human win-pattern detection.
         int[][] firstPlayerMoves = new int[][] { { 1, 0 }, { 1, 1 }, { 2, 0 } };
         int[][] secondPlayerMoves = new int[][] { { 0, 0 }, { 0, 1 }, { 0, 2 } };
         playGame(board, firstPlayerMoves, secondPlayerMoves);
