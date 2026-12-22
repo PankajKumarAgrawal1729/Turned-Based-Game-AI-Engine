@@ -14,7 +14,6 @@ public class RuleEngine {
     public GameState getState(Board board) {
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
-            String firstCharacter = "-";
             // Reuse the same line-checking functions for rows and columns. The
             // coordinate mapping changes, while the streak rule stays in one place.
             GameState rowWin = outerTraversal((i, j) -> board1.getSymbol(i, j));

@@ -43,7 +43,7 @@ public class TikTokToeBoard implements Board {
     @Override
     public void move(Move move) {
         // The board translates a complete move into its own storage representation.
-        setCell(move.getSymbol(), move.getPlayer().symbol());
+        setCell(move.getCell(), move.getPlayer().symbol());
     }
 
     @Override

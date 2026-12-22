@@ -21,21 +21,22 @@ public class App {
         // Console input is still read directly here. The automated tests bypass this
         // UI and exercise the game engines with explicit move coordinates.
         int row, col;
-        Scanner scanner = new Scanner(System.in);
-        while (!ruleEngine.getState(board).isOver()) {
-            Player human = new Player("X");
-            Player computer = new Player("O");
-            System.out.println(board);
-            System.out.println("Make your move: ");
-            row = scanner.nextInt();
-            col = scanner.nextInt();
+        try (Scanner scanner = new Scanner(System.in)) {
+            while (!ruleEngine.getState(board).isOver()) {
+                Player human = new Player("X");
+                Player computer = new Player("O");
+                System.out.println(board);
+                System.out.println("Make your move: ");
+                row = scanner.nextInt();
+                col = scanner.nextInt();
 
-            Move oppMove = new Move(new Cell(row, col), human);
-            gameEngine.move(board, oppMove);
-            System.out.println(board);
-            if (!ruleEngine.getState(board).isOver()) {
-                Move computerMove = aiEngine.suggestMove(computer, board);
-                gameEngine.move(board, computerMove);
+                Move oppMove = new Move(new Cell(row, col), human);
+                gameEngine.move(board, oppMove);
+                System.out.println(board);
+                if (!ruleEngine.getState(board).isOver()) {
+                    Move computerMove = aiEngine.suggestMove(computer, board);
+                    gameEngine.move(board, computerMove);
+                }
             }
         }
         System.out.println("Game Result: " + ruleEngine.getState(board));
