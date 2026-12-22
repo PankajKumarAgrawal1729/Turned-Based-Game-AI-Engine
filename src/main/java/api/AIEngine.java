@@ -1,11 +1,10 @@
-package main.java.api;
+package api;
 
-import main.java.api.RuleEngine;
-import main.java.boards.TikTokToeBoard;
-import main.java.game.Board;
-import main.java.game.Cell;
-import main.java.game.Move;
-import main.java.game.Player;
+import boards.TikTokToeBoard;
+import game.Board;
+import game.Cell;
+import game.Move;
+import game.Player;
 
 public class AIEngine {
 

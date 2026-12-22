@@ -1,4 +1,4 @@
-package main.java.game;
+package game;
 
 public interface Board {
     // The interface lets callers submit moves without depending on board storage,

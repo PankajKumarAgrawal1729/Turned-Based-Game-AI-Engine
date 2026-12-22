@@ -1,4 +1,4 @@
-package main.java.game;
+package game;
 
 public class Player {
     // A symbol lets a move identify which mark to place. Player identity and the

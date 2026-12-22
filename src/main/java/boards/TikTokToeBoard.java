@@ -1,8 +1,8 @@
-package main.java.boards;
+package boards;
 
-import main.java.game.Board;
-import main.java.game.Cell;
-import main.java.game.Move;
+import game.Board;
+import game.Cell;
+import game.Move;
 
 public class TikTokToeBoard implements Board {
     // The board owns its game state and implements the shared move operation.

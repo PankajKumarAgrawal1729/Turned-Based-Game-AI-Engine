@@ -1,4 +1,4 @@
-package main.java.game;
+package game;
 
 public class GameState {
     // RuleEngine returns this snapshot to the application and tests. The simple

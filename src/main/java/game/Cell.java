@@ -1,4 +1,4 @@
-package main.java.game;
+package game;
 
 public class Cell {
     // A coordinate object keeps row and column together when constructing a Move.

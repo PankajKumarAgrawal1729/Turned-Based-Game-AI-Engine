@@ -1,8 +1,8 @@
-package main.java.api;
+package api;
 
-import main.java.boards.TikTokToeBoard;
-import main.java.game.Board;
-import main.java.game.Move;
+import boards.TikTokToeBoard;
+import game.Board;
+import game.Move;
 
 public class GameEngine {
 

@@ -1,4 +1,4 @@
-package main.java.game;
+package game;
 
 public class Move {
     // A move packages its coordinate and acting player so the engine and board can

@@ -1,11 +1,11 @@
-package main.java.api;
+package api;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-import main.java.boards.TikTokToeBoard;
-import main.java.game.Board;
-import main.java.game.GameState;
+import boards.TikTokToeBoard;
+import game.Board;
+import game.GameState;
 
 public class RuleEngine {
     // Keeping completion checks here gives rule evaluation one clear responsibility

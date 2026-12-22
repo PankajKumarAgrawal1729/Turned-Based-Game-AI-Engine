@@ -1,15 +1,13 @@
-package test.java;
-
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
-import main.java.api.GameEngine;
-import main.java.api.RuleEngine;
-import main.java.game.Board;
-import main.java.game.Cell;
-import main.java.game.Move;
-import main.java.game.Player;
+import api.GameEngine;
+import api.RuleEngine;
+import game.Board;
+import game.Cell;
+import game.Move;
+import game.Player;
 
 public class GamePlayTest {
     GameEngine gameEngine;
