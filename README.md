@@ -52,6 +52,7 @@ DRY is a design principle, not a design pattern.
 | **Prototype-style copying** | `Board.copy()`, `TikTokToeBoard.copy()`, AI and fork simulations | Creates independent what-if states. It is not a generic prototype registry/framework. |
 | **Rule/strategy-like function objects** | `Rule<T>` and `RuleEngine.ruleMap` | Each rule wraps a board function that evaluates game state. This is a small Strategy/Command-inspired structure, not a fully general rule engine. |
 | **Registry-like rule lookup** | `ruleMap` keyed by board class name | Registers and executes groups of rules for a board type. It is an introductory registry, not a configurable plugin system. |
+| **Builder** | `GameInfoBuilder` and `GameInfo` | A fluent builder assembles optional result fields and constructs `GameInfo`. It is a partial/simple Builder rather than a validated immutable domain model. |
 | **Simple factory-like creation** | `GameEngine.start(String)` | String/conditional construction of `TikTokToeBoard`; not a configurable Factory Method or abstract factory. |
 | **Interface-based polymorphism** | `Board` and `TikTokToeBoard` | A shared interface exists, but engines still use concrete Tic-Tac-Toe checks. |
 | **Composition root** | `App` | Wires console input and engines together; an architectural role, not a GoF pattern implementation. |
@@ -61,6 +62,11 @@ AI policies are private methods in `AIEngine`, so the **Strategy pattern is not 
 fully implemented**. Rule objects are closer to interchangeable function/strategy
 objects, but no shared rule interface or dependency injection framework is present.
 `GameState` and `GameInfo` are result data, not the GoF State pattern.
+
+The latest result-construction step also uses a **Builder pattern**: named fluent
+methods make `isOver`, `winner`, `hasFork`, `player`, and `numberOfMoves` easier
+to assemble. It is not yet complete Builder design because `GameInfo` is not
+validated or immutable.
 
 ## SOLID principles used so far
 

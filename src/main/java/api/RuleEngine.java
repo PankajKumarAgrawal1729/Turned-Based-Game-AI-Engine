@@ -11,6 +11,7 @@ import boards.TikTokToeBoard;
 import game.Board;
 import game.Cell;
 import game.GameInfo;
+import game.GameInfoBuilder;
 import game.GameState;
 import game.Move;
 import game.Player;
@@ -24,7 +25,7 @@ public class RuleEngine {
 
     public RuleEngine() {
         // Rules are registered here rather than hard-coded directly inside getState.
-        // A later version could move registration to a game configuration/factory.
+        // Registration could later move to game configuration or a factory.
         String key = TikTokToeBoard.class.getName();
         ruleMap.put(key, new ArrayList<>());
         ruleMap.get(key).add(new Rule<>(board -> outerTraversal((i, j) -> board.getSymbol(i, j))));
@@ -103,12 +104,14 @@ public class RuleEngine {
                             }
                         }
                         if (canStillWins) {
-                            return new GameInfo(gameState, true, player.flip());
+                            return new GameInfoBuilder().isOver(gameState.isOver()).winner(gameState.getWinner())
+                                    .hasFork(true)
+                                    .player(player.flip()).build();
                         }
                     }
                 }
             }
-            return new GameInfo(gameState, false, null);
+            return new GameInfoBuilder().isOver(gameState.isOver()).winner(gameState.getWinner()).build();
         } else {
             throw new IllegalArgumentException();
         }

@@ -1,17 +1,19 @@
 package game;
 
 public class GameInfo {
-    // V8 adds richer state for fork analysis: completion, fork presence, and the
-    // related player can travel together. Accessors/typed outcomes remain future work.
+    // GameInfo carries completion, fork presence, related player, and move-count
+    // metadata together. Accessors and typed outcomes remain future work.
     private boolean isOver;
     private String winner;
     private boolean hasFork;
     private Player player;
+    private int numberOfMoves;
 
-    public GameInfo(GameState gameState, boolean hasFork, Player player) {
-        isOver = gameState.isOver();
-        winner = gameState.getWinner();
+    public GameInfo(boolean isOver, String winner, boolean hasFork, Player player, int numberOfMoves) {
+        this.isOver = isOver;
+        this.winner = winner;
         this.hasFork = hasFork;
         this.player = player;
+        this.numberOfMoves = numberOfMoves;
     }
 }
