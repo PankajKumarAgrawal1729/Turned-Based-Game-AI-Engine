@@ -9,9 +9,8 @@ import game.Player;
 public class AIEngine {
 
     public Move suggestMove(Player computer, Board board) {
-        // The AI tries different policies by game stage: basic opening selection,
-        // then tactical win/block checks. This is still one fixed policy, not an
-        // interchangeable Strategy implementation.
+        // The AI selects among private policies by move count. They are fixed
+        // methods in this class, so this is not a full Strategy-pattern implementation.
         if (board instanceof TikTokToeBoard) {
             TikTokToeBoard board1 = (TikTokToeBoard) board;
             Move suggestion;
@@ -44,7 +43,7 @@ public class AIEngine {
 
     private Move getSmartMove(Player player, TikTokToeBoard board) {
         // Copying lets the AI explore a candidate without mutating the live game.
-        // Board.copy() is Prototype-style use, not a configurable prototype registry.
+        // Board.copy() is Prototype-style use, not a prototype registry.
         RuleEngine ruleEngine = new RuleEngine();
 
         // DRY: the same candidate simulation pattern is used for attack and defense;

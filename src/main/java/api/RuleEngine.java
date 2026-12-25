@@ -1,5 +1,9 @@
 package api;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -12,6 +16,58 @@ import game.Move;
 import game.Player;
 
 public class RuleEngine {
+
+    // A registry-like map keeps each board type's rules together. Each Tic-Tac-Toe
+    // entry is a small rule function, so getState can execute the set in order.
+    // This is a learning step toward pluggable rule sets, not yet a generic engine.
+    Map<String, List<Rule<TikTokToeBoard>>> ruleMap = new HashMap<>();
+
+    public RuleEngine() {
+        // Rules are registered here rather than hard-coded directly inside getState.
+        // A later version could move registration to a game configuration/factory.
+        String key = TikTokToeBoard.class.getName();
+        ruleMap.put(key, new ArrayList<>());
+        ruleMap.get(key).add(new Rule<>(board -> outerTraversal((i, j) -> board.getSymbol(i, j))));
+        ruleMap.get(key).add(new Rule<>(board -> outerTraversal((i, j) -> board.getSymbol(j, i))));
+        ruleMap.get(key).add(new Rule<>(board -> traverse(i -> board.getSymbol(i, i))));
+        ruleMap.get(key).add(new Rule<>(board -> traverse(i -> board.getSymbol(i, 2 - i))));
+        ruleMap.get(key).add(new Rule<>(board -> {
+            int countOfFilledCells = 0;
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 3; j++) {
+                    // The draw check shares the same fixed-size assumption as the win checks.
+                    if (board.getSymbol(j, i) != null) {
+                        countOfFilledCells++;
+                    }
+                }
+            }
+
+            if (countOfFilledCells == 9) {
+                return new GameState(true, "-");
+            }
+            return new GameState(false, "-");
+        }));
+    }
+
+    // Keeping completion checks here gives rule evaluation one clear responsibility
+    // and lets tests exercise it separately. The implementation remains specific to
+    // Tic-Tac-Toe's 3x3 layout.
+    public GameState getState(Board board) {
+        if (board instanceof TikTokToeBoard) {
+            TikTokToeBoard b = (TikTokToeBoard) board;
+
+            for (Rule<TikTokToeBoard> r : ruleMap.get(TikTokToeBoard.class.getName())) {
+                GameState gameState = r.condition.apply(b);
+                if (gameState.isOver()) {
+                    return gameState;
+                }
+            }
+
+            return new GameState(false, "-");
+        } else {
+            throw new IllegalArgumentException();
+        }
+    }
 
     public GameInfo getInfo(Board board) {
         // This is an initial fork-information API. It explores copied positions,
@@ -58,54 +114,6 @@ public class RuleEngine {
         }
     }
 
-    // Keeping completion checks here gives rule evaluation one clear responsibility
-    // and lets tests exercise it separately. The implementation remains specific to
-    // Tic-Tac-Toe's 3x3 layout.
-    public GameState getState(Board board) {
-        if (board instanceof TikTokToeBoard) {
-            TikTokToeBoard board1 = (TikTokToeBoard) board;
-            // Reuse the same line-checking functions for rows and columns. The
-            // coordinate mapping changes, while the streak rule stays in one place.
-            GameState rowWin = outerTraversal((i, j) -> board1.getSymbol(i, j));
-            if (rowWin.isOver()) {
-                return rowWin;
-            }
-
-            GameState colWin = outerTraversal((i, j) -> board1.getSymbol(j, i));
-            if (colWin.isOver()) {
-                return colWin;
-            }
-
-            GameState diagWin = traverse(i -> board1.getSymbol(i, i));
-            if (diagWin.isOver()) {
-                return diagWin;
-            }
-
-            GameState revDiagWin = traverse(i -> board1.getSymbol(i, 2 - i));
-            if (revDiagWin.isOver()) {
-                return revDiagWin;
-            }
-
-            int countOfFilledCells = 0;
-            for (int i = 0; i < 3; i++) {
-                for (int j = 0; j < 3; j++) {
-                    // The draw check shares the same fixed-size assumption as the win checks.
-                    if (board1.getSymbol(j, i) != null) {
-                        countOfFilledCells++;
-                    }
-                }
-            }
-
-            if (countOfFilledCells == 9) {
-                return new GameState(true, "-");
-            }
-
-            return new GameState(false, "-");
-        } else {
-            throw new IllegalArgumentException();
-        }
-    }
-
     private GameState outerTraversal(BiFunction<Integer, Integer, String> next) {
         // Treat each row or column as a line, avoiding separate copies of the
         // same outer scan for each direction.
@@ -137,5 +145,15 @@ public class RuleEngine {
             result = new GameState(possibleStreak, traversal.apply(0));
         }
         return result;
+    }
+}
+
+class Rule<T extends Board> {
+    // A rule wraps a board-specific predicate/evaluation function. This is a small
+    // Strategy/Command-like function object, not a separately injected AI strategy.
+    Function<T, GameState> condition;
+
+    public Rule(Function<T, GameState> condition) {
+        this.condition = condition;
     }
 }
