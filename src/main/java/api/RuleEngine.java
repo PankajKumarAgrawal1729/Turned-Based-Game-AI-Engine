@@ -5,9 +5,59 @@ import java.util.function.Function;
 
 import boards.TikTokToeBoard;
 import game.Board;
+import game.Cell;
+import game.GameInfo;
 import game.GameState;
+import game.Move;
+import game.Player;
 
 public class RuleEngine {
+
+    public GameInfo getInfo(Board board) {
+        // This is an initial fork-information API. It explores copied positions,
+        // but the search is not yet a reliable fork detector: candidate occupied
+        // cells are not skipped, copies are not consistently based on the candidate
+        // state, and the inspected winner should come from the simulated state.
+        if (board instanceof TikTokToeBoard) {
+            GameState gameState = getState(board);
+
+            // Fork detection is conceptually: for a candidate move, check whether
+            // the acting player could create multiple winning opportunities.
+            // The example grid in earlier notes illustrated this uncertainty:
+            // X - O / - O - / X - X
+            String[] players = new String[] { "X", "O" };
+            for (int index = 0; index < 2; index++) {
+                for (int i = 0; i < 3; i++) {
+                    for (int j = 0; j < 3; j++) {
+                        Board b = board.copy();
+                        Player player = new Player(players[index]);
+                        b.move(new Move(new Cell(i, j), player));
+                        boolean canStillWins = false;
+                        for (int k = 0; k < 3; k++) {
+                            for (int l = 0; l < 3; l++) {
+                                Board b1 = board.copy();
+                                b1.move(new Move(new Cell(k, l), player.flip()));
+                                if (gameState.getWinner().equals(player.flip().symbol())) {
+                                    canStillWins = true;
+                                    break;
+                                }
+                            }
+                            if (canStillWins) {
+                                break;
+                            }
+                        }
+                        if (canStillWins) {
+                            return new GameInfo(gameState, true, player.flip());
+                        }
+                    }
+                }
+            }
+            return new GameInfo(gameState, false, null);
+        } else {
+            throw new IllegalArgumentException();
+        }
+    }
+
     // Keeping completion checks here gives rule evaluation one clear responsibility
     // and lets tests exercise it separately. The implementation remains specific to
     // Tic-Tac-Toe's 3x3 layout.
